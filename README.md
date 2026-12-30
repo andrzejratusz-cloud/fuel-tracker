@@ -137,3 +137,35 @@ Publikacja wymaga index.html, receipt.js, i18n.js i sw.js. Nie poprawiamy arbitr
 Tankowanie można zapisać z pustymi litrami i przebiegiem. Braki są przechowywane jako null, zachowywane przy edycji, eksporcie i imporcie CSV i pokazywane w historii jako kreska. Wpis z brakującymi danymi przerywa odcinek obliczania spalania. Suma litrów uwzględnia podane ilości, a przebieg i dystans korzystają z dostępnych odczytów licznika. Podane litry nadal muszą być dodatnie, przebieg nieujemny.
 Publikacja wymaga index.html, i18n.js i sw.js. Wszystkie urządzenia używające wspólnego garażu powinny otrzymać v43, ponieważ starsze wersje walidatora wymagają kompletnych pól tankowania.
 
+
+## v44 — transakcje z kilkoma pozycjami
+Formularz zapisuje jedno tankowanie i dowolne dodatkowe pozycje w jednej transakcji. Wydatek łącznie jest jedyną wymaganą wartością wprowadzaną przez użytkownika. Kwoty pozycji automatycznie wyliczają sumę do momentu ręcznego ustalenia kwoty łącznej. Nierozpisana reszta jest oznaczana jako nieprzypisany wydatek i wliczana do innych wydatków. Transakcje bez samochodu są widoczne w historii, a ich litry i przebieg nie wchodzą do statystyk wybranego auta.
+Jedna transakcja jest jednym rekordem z polem partsVersion=1, fuelCost i items. Pole cost zawiera wydatek łącznie. Zapis całego rekordu jest atomowy w dotychczasowym zapisie JSON. Identyfikator roboczy pozostaje stały w obrębie formularza, co zapobiega duplikatom przy ponawianiu zapisu. Nie jest wymagana zmiana tabel Supabase.
+CSV ma trzy dodatkowe kolumny transakcja, koszt_paliwa i pozycje. Import odczytuje także poprzedni format 14 kolumn. Starsze wpisy są odczytywane bez migracji i stają się transakcjami przy edycji. Nie należy importować nowego CSV do starszej aplikacji.
+OCR przypisuje sumę do kwoty łącznej, koszt paliwa do pozycji paliwowej i rozpoznane numerowane pozycje dodatkowe do osobnych pól. Nierozpoznane zakupy pozostawiają kwotę do rozpisania. Zmiana kwoty łącznej, dodatkowych pozycji, ceny, auta lub notatki podczas OCR wymaga przycisku zatwierdzenia przed zastąpieniem danych. Niepewne wyniki również wymagają potwierdzenia.
+Publikacja wymaga index.html, receipt.js, i18n.js i sw.js. Przy współdzielonym garażu zaktualizuj aplikację na wszystkich urządzeniach przed zapisywaniem nowych transakcji, ponieważ starsze klienty nie rozumieją podziału kwoty.
+Weryfikacja obejmuje stare i nowe CSV, niepełne dane, rozbieżności kwot, zaokrąglenia, edycję, usunięcie, restart, ponawianie zapisu, stary format wpisów, przyjęcie danych zdalnych i model synchronizacji. Przeszły regresje aplikacji, przechowywania, PWA, języków, analityki i OCR. W przeglądarce o szerokości 390 px sprawdzono 144,42 zł + 23,99 zł = 168,41 zł, resztę 31,59 zł dla kwoty 200 zł, plus/minus pozycje, restart i OCR syntetycznego paragonu. Pełnej synchronizacji między dwoma rzeczywistymi kontami Supabase i fizycznego iPhone'a nie sprawdzono.
+
+
+## v45 — układ formularza
+Kwota łączna i data są obok siebie we wspólnym niebieskim bloku na pełną szerokość formularza. Koszt paliwa i litry są w następnym wierszu, przebieg i cena za litr w kolejnym. Cena za litr ma zwykłe pole bez niebieskiego tła. Samochód jest na pełną szerokość.
+Sprawdzono układ w przeglądarce przy szerokości 390 px, czytelność całej daty oraz brak poziomego przepełnienia formularza. Przeszły testy aplikacji, transakcji, PWA i języków.
+Publikacja wymaga index.html, i18n.js i sw.js.
+
+
+## v46 — sekcje formularza i Circle K
+Łączny koszt i przebieg są obok siebie, data poniżej. Sekcja Paliwo zawiera litry, cenę za litr oraz tankowanie do pełna. Koszt paliwa jest wyliczany do grosza. Sekcja Inny wydatek ma rodzaj i koszt oraz możliwość dodawania kolejnych pozycji. Pusta kwota łączna wylicza się z pozycji; ręcznie podana kwota zachowuje nierozpisaną resztę. Przebieg można zapisać również przy myjni i innych wydatkach bez tworzenia fikcyjnego tankowania.
+OCR obsługuje tabelę Circle K: jednostka, ilość i cena jednostkowa, datę i przebieg. Brakująca suma może zostać obliczona z pozycji, ale wymaga potwierdzenia niepewnego odczytu. Zdjęcia BP nadal są obsługiwane. Poprawiono przygotowanie obrazu i przekazanie odczytu do nowego formularza.
+
+## v47 — formularz nad klawiaturą
+Przyciski Anuluj i Zapisz wydatek są w osobnym pasku. Pola formularza przewijają się niezależnie. Wysokość i położenie okna reagują na visualViewport, otwarcie klawiatury, przesunięcie widoku i obrót urządzenia. Zachowano safe-area i minimalną wysokość przycisków 44 px.
+Podbito APP_VERSION i cache Service Workera do v47. Release notes dostępne są w PL/EN.
+
+Publikacja z v45: podmień index.html, receipt.js, i18n.js oraz sw.js. Paczka zawiera także pozostałe dotychczasowe zasoby. Pozostaw własną konfigurację, jeśli została zmieniona na serwerze. Nie jest wymagana migracja tabel Supabase. Na wszystkich urządzeniach wspólnego garażu zainstaluj bieżącą wersję przez Ustawienia → Sprawdź aktualizacje.
+Wyniki i ograniczenia testów: TESTY-v47.md. Nie publikowano automatycznie na GitHub Pages.
+
+## v48 — krótszy formularz i zwarta historia
+Usunięto dopiski opcjonalnie z etykiet formularza wydatku, zmniejszono etykiety do 12 px. Łączny koszt ma pogrubienie i gwiazdkę. Puste pole przy próbie zapisu pokazuje komunikat Łączny koszt (zł) — uzupełnij pole obowiązkowe. Wpisanie kwoty lub automatyczne wyliczenie jej z pozycji usuwa błąd. Koszt nadal można wyliczyć z paliwa i innych pozycji; format danych pozostaje bez zmian.
+Opis skanowania skrócono do jednego zdania. Rodzaj innego wydatku jest listą: Myjnia, Parking, Serwis, Ubezpieczenie, Karnet, Zakupy i Inne. Pierwsza pozycja nie ma przycisku Usuń; kolejne można usuwać. Nazwy otrzymane z OCR lub zapisane w starszych wersjach są zachowane jako dodatkowa wybrana opcja listy.
+W historii kwota i przyciski Edytuj/Usuń są w jednej kolumnie, z odstępem 6 px. Przyciski nie tworzą osobnego wiersza pod całym wpisem. Zachowano przewijanie formularza i pasek nad klawiaturą z v47. Zaktualizowano tłumaczenia PL/EN, release notes i cache PWA.
+Publikacja z v47: podmień index.html, i18n.js oraz sw.js. Pozostałe pliki są bez zmian. Nie jest wymagana migracja danych ani Supabase. Szczegóły w TESTY-v48.md. Paczka nie została automatycznie opublikowana na GitHub Pages.
